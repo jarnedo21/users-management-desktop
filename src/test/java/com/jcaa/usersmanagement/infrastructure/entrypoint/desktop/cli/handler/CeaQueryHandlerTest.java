@@ -85,7 +85,7 @@ class CeaQueryHandlerTest {
 
     assertTrue(printed().contains("Opcion invalida"));
     assertTrue(printed().contains("Exportacion: OK. 1 registro(s) en exports/consulta5.xlsx"));
-    assertTrue(printed().contains("Notificacion: ENVIADA enviada a admin@castings.local"));
+    assertTrue(printed().contains("Notificacion: OK, enviada a admin@castings.local"));
   }
 
   @Test

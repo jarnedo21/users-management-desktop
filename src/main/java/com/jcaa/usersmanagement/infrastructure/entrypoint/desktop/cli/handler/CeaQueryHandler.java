@@ -64,7 +64,7 @@ public final class CeaQueryHandler implements OperationHandler {
     console.println("  Enviando aviso por correo...");
     final NotificationResult notification = controller.notifyExport(exported);
     if (notification.isSent()) {
-      console.println("  Notificacion: ENVIADA " + notification.getDetail());
+      console.println("  Notificacion: OK, " + notification.getDetail());
     } else {
       console.println("  Notificacion: FALLO. " + notification.getDetail());
       console.println("  El archivo exportado se conserva.");
