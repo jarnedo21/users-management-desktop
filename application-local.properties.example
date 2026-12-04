@@ -34,3 +34,7 @@ smtp.username=<usuario SMTP>
 smtp.password=<clave SMTP>
 smtp.from.address=<correo remitente verificado>
 smtp.from.name=Agencia de Castings
+
+# --- Destinatario del aviso por correo de cada exportacion ---
+notification.recipient.email=<correo que recibe los avisos>
+notification.recipient.name=Administrador
