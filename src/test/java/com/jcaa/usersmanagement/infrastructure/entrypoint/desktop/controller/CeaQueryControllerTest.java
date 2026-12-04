@@ -9,6 +9,7 @@ import com.jcaa.usersmanagement.application.port.in.GetCandidatePerformanceUseCa
 import com.jcaa.usersmanagement.application.port.in.GetCastingsByClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetClientProfitabilityUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetPresentialCastingsWithTestsUseCase;
+import com.jcaa.usersmanagement.application.port.in.NotifyReportExportUseCase;
 import com.jcaa.usersmanagement.application.service.dto.query.CandidatePerformanceQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.CandidatesByAgeAndGenderQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.ClientReportQuery;
@@ -16,6 +17,7 @@ import com.jcaa.usersmanagement.application.service.dto.query.PresentialCastings
 import com.jcaa.usersmanagement.domain.enums.CeaQuery;
 import com.jcaa.usersmanagement.domain.enums.ExportFormat;
 import com.jcaa.usersmanagement.domain.model.ExportedReport;
+import com.jcaa.usersmanagement.domain.model.NotificationResult;
 import com.jcaa.usersmanagement.domain.model.QueryReport;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,6 +43,7 @@ class CeaQueryControllerTest {
   @Mock private GetCandidatePerformanceUseCase candidatePerformance;
   @Mock private GetPresentialCastingsWithTestsUseCase presentialCastings;
   @Mock private ExportQueryReportUseCase exportQueryReport;
+  @Mock private NotifyReportExportUseCase notifyReportExport;
 
   private CeaQueryController controller;
 
@@ -53,7 +56,8 @@ class CeaQueryControllerTest {
             clientProfitability,
             candidatePerformance,
             presentialCastings,
-            exportQueryReport);
+            exportQueryReport,
+            notifyReportExport);
   }
 
   @Test
@@ -83,5 +87,9 @@ class CeaQueryControllerTest {
     when(exportQueryReport.execute(REPORT, ExportFormat.JSON)).thenReturn(exported);
 
     assertSame(exported, controller.export(REPORT, ExportFormat.JSON));
+
+    final NotificationResult sent = NotificationResult.sentTo("admin@castings.local");
+    when(notifyReportExport.execute(exported)).thenReturn(sent);
+    assertSame(sent, controller.notifyExport(exported));
   }
 }
