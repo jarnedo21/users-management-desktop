@@ -6,19 +6,21 @@ import com.jcaa.usersmanagement.application.port.in.GetCandidatePerformanceUseCa
 import com.jcaa.usersmanagement.application.port.in.GetCastingsByClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetClientProfitabilityUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetPresentialCastingsWithTestsUseCase;
+import com.jcaa.usersmanagement.application.port.in.NotifyReportExportUseCase;
 import com.jcaa.usersmanagement.application.service.dto.query.CandidatePerformanceQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.CandidatesByAgeAndGenderQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.ClientReportQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.PresentialCastingsWithTestsQuery;
 import com.jcaa.usersmanagement.domain.enums.ExportFormat;
 import com.jcaa.usersmanagement.domain.model.ExportedReport;
+import com.jcaa.usersmanagement.domain.model.NotificationResult;
 import com.jcaa.usersmanagement.domain.model.QueryReport;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Punto de entrada de consola para las 5 consultas del CEA. Convierte lo que escribe el usuario
  * en los filtros de cada caso de uso, retorna el {@link QueryReport} para mostrarlo y permite
- * exportarlo a JSON, Excel o PDF.
+ * exportarlo a JSON, Excel o PDF con aviso por correo.
  */
 @RequiredArgsConstructor
 public final class CeaQueryController {
@@ -29,6 +31,7 @@ public final class CeaQueryController {
   private final GetCandidatePerformanceUseCase getCandidatePerformanceUseCase;
   private final GetPresentialCastingsWithTestsUseCase getPresentialCastingsWithTestsUseCase;
   private final ExportQueryReportUseCase exportQueryReportUseCase;
+  private final NotifyReportExportUseCase notifyReportExportUseCase;
 
   public QueryReport castingsByClient(final String clientCode) {
     return getCastingsByClientUseCase.execute(new ClientReportQuery(clientCode));
@@ -55,5 +58,9 @@ public final class CeaQueryController {
 
   public ExportedReport export(final QueryReport report, final ExportFormat format) {
     return exportQueryReportUseCase.execute(report, format);
+  }
+
+  public NotificationResult notifyExport(final ExportedReport exportedReport) {
+    return notifyReportExportUseCase.execute(exportedReport);
   }
 }

@@ -3,6 +3,7 @@ package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler;
 import com.jcaa.usersmanagement.domain.enums.ExportFormat;
 import com.jcaa.usersmanagement.domain.exception.ReportExportException;
 import com.jcaa.usersmanagement.domain.model.ExportedReport;
+import com.jcaa.usersmanagement.domain.model.NotificationResult;
 import com.jcaa.usersmanagement.domain.model.QueryReport;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
@@ -15,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Opcion del menu para una consulta del CEA. La consulta concreta (que filtros pide y que metodo
  * del controlador llama) llega como {@link Supplier}, asi un solo handler sirve para las 5.
- * Despues de mostrar el resultado ofrece exportarlo a JSON, Excel o PDF.
+ * Despues de mostrar el resultado ofrece exportarlo a JSON, Excel o PDF y avisa por correo.
  */
 @RequiredArgsConstructor
 public final class CeaQueryHandler implements OperationHandler {
@@ -47,13 +48,26 @@ public final class CeaQueryHandler implements OperationHandler {
     if (format.isEmpty()) {
       return;
     }
+    final ExportedReport exported;
     try {
-      final ExportedReport exported = controller.export(report, format.get());
-      console.printf(
-          "  Exportacion: OK. %d registro(s) en %s%n",
-          exported.getRecordCount(), exported.getFileLocation());
+      exported = controller.export(report, format.get());
     } catch (final ReportExportException exception) {
       console.println("  Exportacion: FALLO. " + exception.getMessage());
+      console.println("  Notificacion: no enviada porque no se genero el archivo.");
+      return;
+    }
+    console.printf(
+        "  Exportacion: OK. %d registro(s) en %s%n",
+        exported.getRecordCount(), exported.getFileLocation());
+
+    // El estado del correo se muestra aparte: si falla, el archivo exportado se conserva.
+    console.println("  Enviando aviso por correo...");
+    final NotificationResult notification = controller.notifyExport(exported);
+    if (notification.isSent()) {
+      console.println("  Notificacion: OK, " + notification.getDetail());
+    } else {
+      console.println("  Notificacion: FALLO. " + notification.getDetail());
+      console.println("  El archivo exportado se conserva.");
     }
   }
 

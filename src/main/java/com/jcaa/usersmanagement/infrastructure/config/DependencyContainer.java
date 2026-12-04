@@ -10,6 +10,7 @@ import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetClientByCodeUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
+import com.jcaa.usersmanagement.application.port.in.NotifyReportExportUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
 import com.jcaa.usersmanagement.application.port.out.DeleteClientPort;
@@ -40,6 +41,7 @@ import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetClientByCodeService;
 import com.jcaa.usersmanagement.application.service.GetUserByIdService;
 import com.jcaa.usersmanagement.application.service.LoginService;
+import com.jcaa.usersmanagement.application.service.ReportExportNotificationService;
 import com.jcaa.usersmanagement.application.service.UpdateClientService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
@@ -83,6 +85,8 @@ public final class DependencyContainer {
   private static final String SMTP_FROM_NAME = "smtp.from.name";
 
   private static final String EXPORT_DIRECTORY = "export.directory";
+  private static final String NOTIFICATION_EMAIL = "notification.recipient.email";
+  private static final String NOTIFICATION_NAME = "notification.recipient.name";
 
   private final UserController userController;
   private final ClientController clientController;
@@ -121,6 +125,10 @@ public final class DependencyContainer {
         buildCeaQueryController(
             new CeaQueryRepositoryJdbc(connection, Clock.systemDefaultZone()),
             buildExportUseCase(properties),
+            new ReportExportNotificationService(
+                emailSender,
+                properties.get(NOTIFICATION_EMAIL),
+                properties.get(NOTIFICATION_NAME)),
             validator);
   }
 
@@ -139,6 +147,7 @@ public final class DependencyContainer {
   private static CeaQueryController buildCeaQueryController(
       final CeaQueryRepositoryJdbc ceaQueryRepository,
       final ExportQueryReportUseCase exportUseCase,
+      final NotifyReportExportUseCase notifyUseCase,
       final Validator validator) {
     return new CeaQueryController(
         new GetCastingsByClientService(ceaQueryRepository, validator),
@@ -147,7 +156,8 @@ public final class DependencyContainer {
         new GetClientProfitabilityService(ceaQueryRepository, validator),
         new GetCandidatePerformanceService(ceaQueryRepository, validator),
         new GetPresentialCastingsWithTestsService(ceaQueryRepository, validator),
-        exportUseCase);
+        exportUseCase,
+        notifyUseCase);
   }
 
   // Patron Strategy: una estrategia por formato; el servicio elige la del formato pedido.

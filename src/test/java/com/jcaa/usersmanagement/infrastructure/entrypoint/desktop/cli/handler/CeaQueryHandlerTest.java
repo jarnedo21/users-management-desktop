@@ -8,6 +8,7 @@ import com.jcaa.usersmanagement.domain.enums.CeaQuery;
 import com.jcaa.usersmanagement.domain.enums.ExportFormat;
 import com.jcaa.usersmanagement.domain.exception.ReportExportException;
 import com.jcaa.usersmanagement.domain.model.ExportedReport;
+import com.jcaa.usersmanagement.domain.model.NotificationResult;
 import com.jcaa.usersmanagement.domain.model.QueryReport;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
@@ -71,21 +72,39 @@ class CeaQueryHandlerTest {
   }
 
   @Test
-  @DisplayName("exporta en el formato elegido y muestra donde quedo el archivo")
-  void shouldExportInSelectedFormat() {
-    when(controller.export(REPORT, ExportFormat.EXCEL))
-        .thenReturn(
-            new ExportedReport(
-                REPORT.getQuery(), ExportFormat.EXCEL, "exports/consulta5.xlsx", 1, NOW));
+  @DisplayName("exporta en el formato elegido, avisa por correo y muestra ambos resultados")
+  void shouldExportInSelectedFormatAndNotify() {
+    final ExportedReport exported =
+        new ExportedReport(
+            REPORT.getQuery(), ExportFormat.EXCEL, "exports/consulta5.xlsx", 1, NOW);
+    when(controller.export(REPORT, ExportFormat.EXCEL)).thenReturn(exported);
+    when(controller.notifyExport(exported))
+        .thenReturn(NotificationResult.sentTo("admin@castings.local"));
 
     handler("9\n2\n", () -> REPORT).handle();
 
     assertTrue(printed().contains("Opcion invalida"));
     assertTrue(printed().contains("Exportacion: OK. 1 registro(s) en exports/consulta5.xlsx"));
+    assertTrue(printed().contains("Notificacion: OK, enviada a admin@castings.local"));
   }
 
   @Test
-  @DisplayName("si la exportacion falla lo informa sin lanzar la excepcion")
+  @DisplayName("si el correo falla conserva el archivo y muestra los estados por separado")
+  void shouldKeepFileWhenNotificationFails() {
+    final ExportedReport exported =
+        new ExportedReport(REPORT.getQuery(), ExportFormat.JSON, "exports/consulta5.json", 1, NOW);
+    when(controller.export(REPORT, ExportFormat.JSON)).thenReturn(exported);
+    when(controller.notifyExport(exported))
+        .thenReturn(NotificationResult.failed("Error SMTP: Connection refused"));
+
+    assertDoesNotThrow(handler("1\n", () -> REPORT)::handle);
+    assertTrue(printed().contains("Exportacion: OK."));
+    assertTrue(printed().contains("Notificacion: FALLO. Error SMTP: Connection refused"));
+    assertTrue(printed().contains("El archivo exportado se conserva."));
+  }
+
+  @Test
+  @DisplayName("si la exportacion falla lo informa y no envia el correo")
   void shouldReportExportFailure() {
     when(controller.export(REPORT, ExportFormat.PDF))
         .thenThrow(
@@ -95,6 +114,7 @@ class CeaQueryHandlerTest {
     assertDoesNotThrow(handler("3\n", () -> REPORT)::handle);
     assertTrue(printed().contains("Exportacion: FALLO."));
     assertTrue(printed().contains("disco lleno"));
+    verify(controller, never()).notifyExport(any());
   }
 
   @Test
